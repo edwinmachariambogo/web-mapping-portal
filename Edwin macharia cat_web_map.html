@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GGI 3201 Web Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+ *{margin:0;padding:0;box-sizing:border-box}
+ body{display:flex;height:100vh;font-family:Arial,sans-serif;background:#edf2f6;color:#263746}
+ /* Panel 1: left, 80% width by 100% height */
+ #mapPanel{width:80%;height:100%}
+ #map{width:100%;height:100%}
+ /* Panel 2: right, 20% width by 90% height */
+ #feedbackPanel{width:20%;height:90%;padding:14px;background:#fff;border-left:4px solid #16a899;border-radius:0 0 0 8px;box-shadow:-3px 0 12px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:10px}
+ #feedbackPanel h3{background:#10283f;color:#fff;padding:10px;border-radius:4px;font-size:14px;letter-spacing:1px}
+ #feedbackPanel small{color:#687987;font-size:11px}
+ #feedback{flex:1;resize:none;padding:8px;font-size:14px;border:1px solid #dce4eb;border-radius:4px;background:#f5f8fa}
+ #submitBtn{padding:11px;background:#16a899;color:#fff;border:none;border-radius:4px;font-size:14px;font-weight:bold;cursor:pointer}
+ #submitBtn:hover{background:#108a7d}
+ #message{font-size:13px}
+</style>
+</head>
+<body>
+ <div id="mapPanel"><div id="map"></div></div>
+ <div id="feedbackPanel">
+  <h3>FEEDBACK</h3>
+  <small>Tell us about this map.</small>
+  <textarea id="feedback" placeholder="Type your feedback here..."></textarea>
+  <button id="submitBtn">Submit</button>
+  <p id="message"></p>
+ </div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+ // Map centred on Nyeri with an OpenStreetMap background layer
+ const map=L.map('map').setView([-0.42,37.0],10);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  maxZoom:19,
+  attribution:'&copy; OpenStreetMap contributors'
+ }).addTo(map);
+
+ // Line feature: blue, weight 2
+ const line=L.polyline([[-0.4201,36.9476],[-0.4500,37.0300],[-0.4833,37.1272]],{
+  color:'blue',
+  weight:2
+ }).addTo(map);
+ line.bindPopup('Nyeri to Karatina (sample line)');
+
+ // Submit button: read the textarea and confirm
+ document.getElementById('submitBtn').addEventListener('click',function(){
+  const box=document.getElementById('feedback');
+  const text=box.value.trim();
+  const message=document.getElementById('message');
+  if(!text){
+   message.style.color='#c62828';
+   message.textContent='Please type some feedback first.';
+   return;
+  }
+  console.log('Feedback submitted:',text);
+  message.style.color='#2e7d32';
+  message.textContent='Thank you, your feedback was submitted.';
+  box.value='';
+ });
+</script>
+</body>
+</html>
