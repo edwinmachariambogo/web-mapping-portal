@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geospatial Web Mapping Portal | Edwin Mbogo</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--navy:#10283f;--teal:#16a899;--bg:#edf2f6;--card:#fff;--line:#dce4eb;--text:#263746}
+body.dark{--navy:#081522;--bg:#101c29;--card:#172635;--line:#304253;--text:#e2eaf0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text);height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--navy);color:#fff;padding:12px 3%;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:18px}header small{color:#b8d2df}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{color:#fff;text-decoration:none;padding:8px 12px;border-radius:4px;font-size:13px}
+nav a.active{background:var(--teal)}
+button,input,select{font:inherit;font-size:13px;padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--text)}
+button{cursor:pointer}button:hover{border-color:var(--teal)}
+main{flex:1;min-height:0}
+.page{display:none;height:100%;overflow:auto}.page.active{display:block}
+.content{max-width:950px;margin:auto;padding:35px 20px;line-height:1.7}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px}
+a{color:var(--teal)}
+#p-map.active{display:grid;grid-template-columns:300px 1fr;overflow:hidden}
+aside{background:var(--card);border-right:1px solid var(--line);overflow:auto;padding:16px;min-height:0}
+.panel{display:none}.panel.active{display:block}
+.panel>*{width:100%;margin-bottom:9px}.panel label{display:block;font-size:13px}.panel label input{margin-right:8px}
+#map{min-height:0;height:100%}
+#status,#result{font-size:13px;line-height:1.6;background:var(--bg);padding:10px;border-radius:4px}
+.drawing{cursor:crosshair!important}.drawing .leaflet-interactive{pointer-events:none!important}
+@media(max-width:750px){#p-map.active{grid-template-columns:1fr;grid-template-rows:55% 45%}aside{order:2}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>GEOSPATIAL WEB MAPPING</h1><small>Edwin M. Mbogo | GIS &amp; Remote Sensing</small></div>
+ <nav>
+  <a href="#home">Home</a><a href="#map">Map</a><a href="#about">About</a><a href="#contact">Contact</a><a href="#explore">Explore</a><a href="#analysis">Analysis</a>
+ </nav>
+ <button id="theme">Light / Dark</button>
+</header>
+<main>
+<section class="page" id="p-home"><div class="content">
+ <h2>Explore the World Through Geospatial Technology</h2>
+ <p>Welcome to the Geospatial Web Mapping Portal. It demonstrates GIS, Remote Sensing and web mapping in visualising geographic information.</p>
+ <div class="grid">
+  <a class="card" href="#map"><h3>Interactive Mapping</h3>Navigate, search and mark places.</a>
+  <a class="card" href="#explore"><h3>Explore Features</h3>Display parks, water, attractions and roads.</a>
+  <a class="card" href="#analysis"><h3>Spatial Analysis</h3>Measure, buffer and summarise.</a>
+ </div>
+</div></section>
+
+<section class="page" id="p-map">
+ <aside>
+  <div class="panel" id="s-map">
+   <h3>Map tools</h3>
+   <select id="basemap"><option value="osm">OpenStreetMap</option><option value="sat">Satellite imagery</option><option value="dark">Dark map</option></select>
+   <input id="query" placeholder="Search for a place"><button id="search">Search</button>
+   <button id="home">Default view</button><button id="locate">My location</button>
+   <button id="addMarker">Add marker</button><button id="clearMarkers">Clear markers</button>
+   <p id="coords">Move over the map for coordinates</p>
+  </div>
+  <div class="panel" id="s-explore">
+   <h3>Explore features</h3>
+   <select id="country"><option>Kenya</option><option>Uganda</option><option>Tanzania</option><option>Rwanda</option><option>Burundi</option><option>Ethiopia</option><option>Somalia</option><option>South Sudan</option><option>Democratic Republic of the Congo</option><option>South Africa</option><option>Nigeria</option><option>Ghana</option><option>United States</option><option>United Kingdom</option><option>India</option><option>China</option></select>
+   <button id="loadCountry">Load country boundary</button>
+   <div id="layers"></div>
+   <button id="clearLayers">Clear all layers</button>
+   <p id="status">Load a country, then tick a layer. Data: OpenStreetMap.</p>
+  </div>
+  <div class="panel" id="s-analysis">
+   <h3>Analysis</h3>
+   <button data-mode="distance">Measure distance</button><button data-mode="area">Measure area</button>
+   <label>Buffer radius (km)</label><input id="radius" type="number" value="5" min="0.1" step="0.1">
+   <button data-mode="buffer">Click a point to buffer</button>
+   <button id="summary">Summarise loaded layers</button><button id="clearAnalysis">Clear analysis</button>
+   <p id="result">Load layers in Explore to count them inside a buffer.</p>
+  </div>
+ </aside>
+ <div id="map"></div>
+</section>
+
+<section class="page" id="p-about"><div class="content">
+ <h2>About This Portal</h2>
+ <p>An interactive web platform demonstrating GIS and Remote Sensing in geographic data visualisation and exploration. Built with HTML, CSS, JavaScript, Leaflet and Turf.js.</p>
+ <div class="card"><h3>Developer</h3>Edwin Macharia Mbogo<br>BSc GIS and Remote Sensing<br>Dedan Kimathi University of Technology<br>Registration: E032-01-1628/2024</div>
+</div></section>
+
+<section class="page" id="p-contact"><div class="content">
+ <h2>Contact Information</h2>
+ <div class="grid">
+  <div class="card"><h3>Email</h3><a href="mailto:edwinmachariambogo123@gmail.com">edwinmachariambogo123@gmail.com</a></div>
+  <div class="card"><h3>Phone</h3><a href="tel:+254112275162">0112275162</a></div>
+  <div class="card"><h3>WhatsApp</h3><a href="https://wa.me/254112275162" target="_blank" rel="noopener">Chat with me</a></div>
+ </div>
+</div></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const map=L.map('map').setView([0,37.9],6);
+const tiles=(url,attribution)=>L.tileLayer(url,{attribution,maxZoom:19});
+const bases={
+ osm:tiles('https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap contributors'),
+ sat:tiles('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Tiles © Esri'),
+ dark:tiles('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png','© OpenStreetMap, © CARTO')
+};
+let base=bases.osm.addTo(map);
+$('basemap').onchange=e=>{map.removeLayer(base);base=bases[e.target.value].addTo(map);};
+$('theme').onclick=()=>document.body.classList.toggle('dark');
+
+/* Tabs */
+function showTab(){
+ let tab=location.hash.slice(1);
+ if(!['home','map','about','contact','explore','analysis'].includes(tab))tab='home';
+ const usesMap=['map','explore','analysis'].includes(tab);
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='p-'+(usesMap?'map':tab)));
+ document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='s-'+tab));
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+tab));
+ if(tab!=='analysis')setMode(null);
+ if(usesMap)setTimeout(()=>map.invalidateSize(),50);
+}
+window.onhashchange=showTab;
+
+/* Map tools */
+const marks=L.layerGroup().addTo(map);
+let placing=false;
+$('home').onclick=()=>map.setView([0,37.9],6);
+$('addMarker').onclick=()=>{placing=true;map.getContainer().classList.add('drawing');};
+$('clearMarkers').onclick=()=>marks.clearLayers();
+$('locate').onclick=()=>map.locate({setView:true,maxZoom:15});
+map.on('locationfound',e=>L.marker(e.latlng).addTo(marks).bindPopup('You are here').openPopup());
+map.on('locationerror',()=>alert('Unable to get your location.'));
+map.on('mousemove',e=>$('coords').textContent='Lat: '+e.latlng.lat.toFixed(5)+' | Lon: '+e.latlng.lng.toFixed(5));
+const escapeHTML=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+async function nominatim(params){
+ const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&'+params);
+ if(!r.ok)throw new Error(r.status);
+ return r.json();
+}
+$('search').onclick=async()=>{
+ const q=$('query').value.trim();
+ if(!q)return;
+ try{
+  const [place]=await nominatim('limit=1&q='+encodeURIComponent(q));
+  if(!place)return alert('No location found.');
+  const at=[+place.lat,+place.lon];
+  map.setView(at,13);
+  L.marker(at).addTo(marks).bindPopup(escapeHTML(place.display_name)).openPopup();
+ }catch(e){alert('Search failed. Try again.');}
+};
+$('query').onkeydown=e=>{if(e.key==='Enter')$('search').click();};
+
+/* Explore */
+const defs={
+ parks:['Game and national parks','#218c45',['["boundary"="national_park"]']],
+ reserves:['Nature reserves and protected areas','#6a994e',['["leisure"="nature_reserve"]','["boundary"="protected_area"]']],
+ lakes:['Lakes and reservoirs','#168bd2',['["natural"="water"]','["landuse"="reservoir"]']],
+ rivers:['Rivers and streams','#0353a4',['["waterway"~"river|stream|canal"]']],
+ scenic:['Attractions and viewpoints','#d58a17',['["tourism"~"viewpoint|attraction"]']],
+ natural:['Peaks and waterfalls','#a55c26',['["natural"~"peak|waterfall"]']],
+ roads:['Roads and highways','#d94b37',['["highway"~"motorway|trunk|primary|secondary|tertiary"]']]
+};
+const layers={};
+let areaId=null,outline=null,countryName='';
+for(const [key,[label]] of Object.entries(defs))
+ $('layers').insertAdjacentHTML('beforeend','<label><input type="checkbox" value="'+key+'">'+label+'</label>');
+const boxes=[...$('layers').querySelectorAll('input')];
+const status=text=>$('status').textContent=text;
+
+function removeLayer(key){if(layers[key])map.removeLayer(layers[key]);delete layers[key];}
+function geometry(points){
+ const c=points.map(p=>[p.lon,p.lat]);
+ const closed=c.length>3&&String(c[0])===String(c[c.length-1]);
+ return closed?{type:'Polygon',coordinates:[c]}:{type:'LineString',coordinates:c};
+}
+function toFeatures(elements){
+ const out=[];
+ for(const el of elements){
+  const add=g=>out.push({type:'Feature',properties:el.tags||{},geometry:g});
+  if(el.type==='node')add({type:'Point',coordinates:[el.lon,el.lat]});
+  else if(el.geometry)add(geometry(el.geometry));
+  else (el.members||[]).forEach(m=>{if(m.geometry)add(geometry(m.geometry));});
+ }
+ return {type:'FeatureCollection',features:out};
+}
+async function loadLayer(box){
+ const key=box.value,[label,color,filters]=defs[key],id=areaId;
+ if(!id)return status('Load the country boundary first.');
+ status('Loading '+label+'...');
+ const query='[out:json][timeout:180];('+filters.map(f=>'nwr'+f+'(area:'+id+');').join('')+');out geom;';
+ try{
+  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:query})});
+  if(!r.ok)throw new Error(r.status);
+  const data=toFeatures((await r.json()).elements);
+  if(!box.checked||id!==areaId)return;
+  removeLayer(key);
+  layers[key]=L.geoJSON(data,{
+   style:{color,weight:2,fillOpacity:.25},
+   pointToLayer:(f,at)=>L.circleMarker(at,{radius:6,color}),
+   onEachFeature:(f,l)=>l.bindPopup('<b>'+escapeHTML(f.properties.name||'Unnamed')+'</b><br>'+label)
+  }).addTo(map);
+  status(data.features.length+' features shown for '+label+'.');
+ }catch(e){status('The data service is busy or the request is too large. Untick and tick again shortly.');}
+}
+boxes.forEach(box=>box.onchange=()=>box.checked?loadLayer(box):removeLayer(box.value));
+$('loadCountry').onclick=async()=>{
+ const name=$('country').value;
+ status('Finding '+name+'...');
+ try{
+  const found=(await nominatim('limit=5&polygon_geojson=1&polygon_threshold=0.005&country='+encodeURIComponent(name))).find(x=>x.osm_type==='relation');
+  areaId=3600000000+found.osm_id;countryName=name;
+  Object.keys(layers).forEach(removeLayer);
+  if(outline)map.removeLayer(outline);
+  outline=L.geoJSON(found.geojson,{interactive:false,style:{color:'#e7a52c',fill:false,dashArray:'7 5'}}).addTo(map);
+  map.fitBounds(outline.getBounds());
+  status('Loaded '+name+'. Tick a layer.');
+  for(const box of boxes)if(box.checked)await loadLayer(box);
+ }catch(e){status('Could not load the boundary. Try again.');}
+};
+$('clearLayers').onclick=()=>{boxes.forEach(b=>b.checked=false);Object.keys(layers).forEach(removeLayer);status('Layers cleared.');};
+
+/* Analysis */
+const drawing=L.layerGroup().addTo(map),purple={color:'#7b2cbf'};
+let mode=null,points=[];
+const show=html=>$('result').innerHTML=html;
+const lngLat=p=>[p.lng,p.lat];
+const isLine=key=>key==='roads'||key==='rivers';
+function setMode(next){
+ mode=next;points=[];placing=false;drawing.clearLayers();
+ map.getContainer().classList.toggle('drawing',!!next);
+}
+function lengthKm(data,centre,radius){
+ let total=0;const seen=new Set();
+ turf.segmentEach(data,s=>{
+  const [a,b]=s.geometry.coordinates,id=[String(a),String(b)].sort().join('|');
+  if(seen.has(id))return;
+  seen.add(id);
+  if(!centre||turf.distance(centre,turf.midpoint(a,b))<=radius)total+=turf.length(s);
+ });
+ return total;
+}
+function buffer(at){
+ const radius=+$('radius').value;
+ if(!(radius>0))return show('Enter a radius above 0.');
+ drawing.clearLayers();
+ const centre=lngLat(at),circle=turf.circle(centre,radius,{steps:96});
+ const shape=L.geoJSON(circle,{interactive:false,style:purple}).addTo(drawing);
+ const lines=Object.entries(layers).map(([key,layer])=>{
+  const data=layer.toGeoJSON();
+  return defs[key][0]+': '+(isLine(key)?'about '+lengthKm(data,centre,radius).toFixed(1)+' km':data.features.filter(f=>turf.booleanIntersects(f,circle)).length);
+ });
+ show('<b>'+radius+' km buffer</b><br>Area: '+(Math.PI*radius*radius).toFixed(2)+' km²<br>'+(lines.join('<br>')||'No layers loaded to count.'));
+ map.fitBounds(shape.getBounds());
+}
+map.on('click',e=>{
+ if(placing){
+  L.marker(e.latlng).addTo(marks).bindPopup(e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5));
+  placing=false;map.getContainer().classList.remove('drawing');return;
+ }
+ if(!mode)return;
+ if(mode==='buffer')return buffer(e.latlng);
+ points.push(e.latlng);drawing.clearLayers();
+ points.forEach(p=>L.circleMarker(p,{radius:4,...purple}).addTo(drawing));
+ if(mode==='distance'){
+  L.polyline(points,purple).addTo(drawing);
+  show('Distance: '+(points.length>1?turf.length(turf.lineString(points.map(lngLat))):0).toFixed(3)+' km');
+ }else if(points.length>2){
+  L.polygon(points,purple).addTo(drawing);
+  const ring=points.map(lngLat);ring.push(ring[0]);
+  const m2=turf.area(turf.polygon([ring]));
+  show('Area: '+(m2/1e6).toFixed(3)+' km² ('+(m2/1e4).toFixed(2)+' ha)');
+ }else show('Add at least 3 points.');
+});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{setMode(b.dataset.mode);show(b.textContent+': click the map.');});
+$('clearAnalysis').onclick=()=>{setMode(null);show('Analysis cleared.');};
+$('summary').onclick=()=>{
+ const lines=Object.entries(layers).map(([key,layer])=>{
+  const data=layer.toGeoJSON();
+  return defs[key][0]+': '+data.features.length+' features'+(isLine(key)?', '+lengthKm(data).toFixed(1)+' km':'');
+ });
+ show(lines.length?'<b>'+countryName+'</b><br>'+lines.join('<br>'):'Load a layer in Explore first.');
+};
+showTab();
+</script>
+</body>
+</html>
